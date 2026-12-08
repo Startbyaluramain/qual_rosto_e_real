@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qual rosto é real?</title>
+<meta name="claude:search" content="Atividade interativa de Educação Midiática para o 9º ano: em cada rodada o estudante vê lado a lado uma fotografia de pessoa real e um retrato gerado por IA e escolhe qual é real. Após a escolha, as categorias são reveladas abaixo das imagens. Interface clara com moldura de janela de navegador, grade de fundo e etiquetas coloridas, inspirada no jogo Which Face Is Real?.">
+<style>
+/* VOICE: claro, curioso, de sala de aula — a turma olha junto e conversa.
+   IDEA: uma janela de navegador (elemento de UI do guia EFAF) que abre um par de rostos por vez.
+   PICTURE: as duas imagens grandes, lado a lado, dentro da janela; etiquetas tipo sticker após a escolha.
+   COLOUR and TYPE: off-white com grade blueprint, rosa #d649c5 na barra da janela, verde/rosa nas etiquetas, texto preto; Instrument Sans nos títulos, Bai Jamjuree no corpo.
+   LAYOUT: título e instrução no topo, janela centralizada com indicador de rodada, devolutiva e botão logo abaixo das imagens. */
+@font-face{font-family:"Instrument Sans";font-weight:600;font-display:swap;src:url(fonts/instrument-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:700;font-display:swap;src:url(fonts/instrument-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Bai Jamjuree";font-weight:400;font-display:swap;src:url(fonts/bai-jamjuree-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Bai Jamjuree";font-weight:500;font-display:swap;src:url(fonts/bai-jamjuree-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Bai Jamjuree";font-weight:600;font-display:swap;src:url(fonts/bai-jamjuree-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#f2f3f5,#19151e);--panel:light-dark(#f9f9f9,#241e2b);--ink:light-dark(#19151e,#f9f9f9);--soft:light-dark(#4a4452,#cfc8d6);--line:light-dark(#19151e,#f9f9f9);--grid:light-dark(rgba(44,152,212,.13),rgba(184,226,237,.07));--rosa:#d649c5;--rosa-t:light-dark(#b5369e,#ec8fe0);--verde:#6bbd4a;--azul:#2c98d4;--azul-t:light-dark(#1870a5,#8cc9ee);--amarelo:#eeb637;--vermelho:#d84338;--focus:light-dark(#1870a5,#8cc9ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;color:var(--ink);font:17px/1.55 "Bai Jamjuree",system-ui,sans-serif;overflow-x:clip;min-height:100svh}
+h1,h2,h3{font-family:"Instrument Sans","Bai Jamjuree",system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.wrap{position:relative;margin:0 auto;padding:10px max(2vw,12px) 6px;height:100svh;display:flex;flex-direction:column}
+main,#painel-atividade{flex:1;min-height:0;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+@media(max-width:760px),(max-height:520px){.wrap{height:auto;min-height:0}main,#painel-atividade,.janela,.corpo,#jogo{flex:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{position:absolute;z-index:5;top:10px;right:max(2vw,12px);display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){.top{position:static;margin-bottom:10px}}
+.tabs{display:inline-flex;gap:4px;padding:4px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel)}
+.tab{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;font-weight:600;font-size:16px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--panel)}
+.tab:not([aria-selected=true]):hover{background:color-mix(in srgb,var(--rosa) 16%,transparent)}
+.pill{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border:1.5px solid var(--rosa);border-radius:999px;font-size:14px;font-weight:500;background:var(--panel)}
+</style>
+<header class="top">
+  <div class="tabs" role="tablist" aria-label="Seções">
+    <button class="tab" role="tab" id="tab-atividade" aria-controls="painel-atividade" aria-selected="true">Atividade</button>
+    <button class="tab" role="tab" id="tab-creditos" aria-controls="painel-creditos" aria-selected="false" tabindex="-1">Créditos</button>
+  </div>
+  <span class="pill">Educação Midiática</span>
+</header>
+
+<style>
+.intro{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+h1{font-size:clamp(28px,3.2vw,40px);font-weight:700;letter-spacing:-.01em;min-height:44px;display:flex;align-items:center}
+@media(min-width:761px){.intro h1{margin-right:420px}#painel-creditos{padding-top:62px}}
+.instr{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;position:relative}
+.instr p{margin:0;font-size:clamp(17px,1.6vw,19px)}
+.btn-dicas{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--amarelo);color:#19151e;font-weight:600;cursor:pointer;box-shadow:3px 3px 0 var(--line)}
+.btn-dicas:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--line)}
+.btn-dicas[aria-expanded=true]{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn-dicas svg{flex:none}
+.balao{position:absolute;z-index:20;top:calc(100% + 12px);left:0;width:min(520px,calc(100vw - 24px));padding:18px 20px 16px;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;box-shadow:6px 6px 0 var(--azul);font-size:16px}
+.balao[hidden]{display:none}
+.balao h2{font-size:18px;font-weight:600;margin:0 40px 8px 0;font-family:"Bai Jamjuree",system-ui,sans-serif}
+.balao ul{margin:0 0 10px;padding-left:1.2em}
+.balao li{margin-bottom:6px}
+.balao li::marker{color:var(--rosa-t)}
+.instr .balao p{margin:0;color:var(--soft);font-size:16px}
+.fechar{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center}
+.fechar:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+</style>
+<main>
+<section id="painel-atividade" role="tabpanel" aria-labelledby="tab-atividade">
+  <div class="intro">
+    <h1>Qual rosto é real?</h1>
+    <div class="instr">
+      <p id="instrucao">Qual imagem mostra uma pessoa real? Escolha uma das duas.</p>
+      <button class="btn-dicas" id="btnDicas" aria-expanded="false" aria-controls="balaoDicas">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Dicas
+      </button>
+      <div class="balao" id="balaoDicas" role="region" aria-labelledby="dicasTitulo" hidden>
+        <button class="fechar" id="fecharDicas" aria-label="Fechar dicas">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+        <h2 id="dicasTitulo">Você pode observar:</h2>
+        <ul>
+          <li><strong>Acessórios e contornos.</strong> Veja como brincos, óculos, cabelo e roupa se encaixam na imagem.</li>
+          <li><strong>Fundo.</strong> Repare se objetos parecem se fundir ou se há formas difíceis de reconhecer.</li>
+          <li><strong>Luz e sombras.</strong> Compare a iluminação do rosto, dos acessórios e do ambiente.</li>
+        </ul>
+        <p>Esses detalhes são pistas. Uma fotografia também pode ter reflexos estranhos ou áreas borradas, e uma imagem gerada por IA pode parecer convincente. Para investigar melhor, procure a origem da imagem e o contexto em que ela foi publicada.</p>
+      </div>
+    </div>
+  </div>
+
+<style>
+.janela{flex:1;min-height:0;display:flex;flex-direction:column;margin:0 10px 10px 0;background:var(--panel);border:1.5px solid var(--rosa);border-radius:18px;overflow:hidden;box-shadow:10px 10px 0 color-mix(in srgb,var(--verde) 55%,#e6e000)}
+.barra{display:flex;align-items:center;gap:14px;min-height:58px;padding:7px 14px;background:var(--rosa);color:#19151e}
+.barra{flex-wrap:wrap;row-gap:6px}
+.rodada{flex:none;font-weight:600;font-size:15px;white-space:nowrap}
+.prog{flex:1;min-width:48px;height:14px;border:1.5px solid #19151e;border-radius:999px;background:#f9f9f9;overflow:hidden}
+.prog i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#a4cd45,#e6e000);transition:width .35s ease}
+.ctrl{display:flex;gap:8px;flex:none}
+.ctrl span{width:12px;height:12px;border:1.5px solid #19151e;border-radius:50%;background:#f9f9f9}
+@media(max-width:480px){.ctrl{display:none}.barra{gap:10px}}
+.corpo{flex:1;min-height:0;display:flex;flex-direction:column;padding:clamp(10px,1.4vw,16px)}
+.aviso{margin:0 0 12px;padding:12px 14px;border:1.5px solid var(--vermelho);border-radius:12px;background:color-mix(in srgb,var(--vermelho) 10%,var(--panel));font-size:15px}
+.aviso code{font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border:1.5px solid var(--line);border-radius:999px;background:var(--ink);color:var(--panel);font-weight:600;font-size:17px;cursor:pointer;box-shadow:3px 3px 0 var(--rosa);white-space:nowrap}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--rosa)}
+.barra .btn{flex:none;min-height:44px;padding:0 18px;font-size:16px;background:#19151e;color:#f9f9f9;border-color:#19151e;box-shadow:2px 2px 0 #f9f9f9}
+.barra .btn:hover{box-shadow:3px 3px 0 #f9f9f9}
+</style>
+  <div class="janela">
+    <div class="barra">
+      <span class="rodada" id="rodada">Rodada 1 de 15</span>
+      <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+      <button class="btn" id="proximo" type="button" hidden>Próximo par
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="ctrl" aria-hidden="true"><span></span><span></span><span></span></span>
+    </div>
+    <div class="corpo">
+      <div class="aviso" id="aviso" role="alert" hidden></div>
+      <div class="sr" role="status" aria-live="polite"><span id="msg"></span><span id="msgExtra"></span></div>
+
+<style>
+#jogo{flex:1;min-height:0;display:flex;flex-direction:column}
+.par{--g:clamp(10px,2vw,24px);flex:1;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center;gap:var(--g)}
+.op{flex:none;width:min(calc((100cqw - var(--g))/2),100cqh)}
+@media(max-width:760px),(max-height:520px){.par{flex:none;container-type:inline-size}.op{width:calc((100cqw - var(--g))/2)}}
+.par.empilhado{flex-direction:column}.par.empilhado .op{width:100cqw}
+.foto{position:relative;display:block;width:100%;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;text-align:inherit}
+.quadro{position:relative;display:block;aspect-ratio:1/1;border:1.5px solid var(--line);border-radius:14px;background:light-dark(#e9e7ec,#2f2838);transition:transform .15s ease,box-shadow .15s ease}
+.quadro img{display:block;width:100%;height:100%;object-fit:contain;border-radius:12.5px}
+.foto:not([aria-disabled=true]):hover .quadro{transform:translateY(-3px);box-shadow:0 8px 0 var(--azul)}
+.foto[aria-disabled=true]{cursor:default}
+.foto.escolhida .quadro{box-shadow:0 0 0 5px var(--ink)}
+.pos{position:absolute;top:10px;left:10px;z-index:2;padding:3px 10px;border-radius:999px;background:rgba(25,21,30,.72);color:#f9f9f9;font-size:13px;font-weight:500;line-height:1.4}
+.sticker{position:absolute;top:8px;right:8px;z-index:2;display:flex;align-items:center;gap:6px;padding:6px 12px 6px 10px;background:var(--amarelo);color:#19151e;border:2px solid #fff;border-radius:999px;font-weight:600;font-size:14px;box-shadow:0 2px 0 2px #19151e;transform:rotate(4deg)}
+.cat{position:absolute;left:50%;bottom:12px;z-index:2;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 16px);min-height:40px;padding:5px 14px;border:1.5px solid #19151e;border-radius:999px;color:#19151e;font-weight:600;font-size:clamp(13px,1.5vw,16px);text-align:center;line-height:1.2;box-shadow:0 3px 0 #19151e}
+.cat.real{background:var(--verde)}
+.cat.ia{background:var(--rosa)}
+.cat svg{flex:none}
+@media(max-width:480px){.pos{position:static;display:block;margin-top:6px;padding:0;background:none;color:var(--soft);text-align:center}.sticker{top:4px;right:4px;font-size:12px;padding:4px 9px 4px 7px}.cat{position:static;transform:none;margin:6px auto 0;width:auto;max-width:none;padding:4px 10px;min-height:38px;gap:5px;font-size:13px;box-shadow:none}}
+</style>
+      <div id="jogo">
+        <div class="par" id="par">
+          <div class="op">
+            <button class="foto" id="foto0" type="button" aria-label="Escolher imagem da esquerda"><span class="quadro"><img id="img0" alt=""></span>
+              <span class="pos" id="pos0" aria-hidden="true">Imagem da esquerda</span>
+              <span class="cat" id="cat0" aria-hidden="true" hidden></span>
+            </button>
+          </div>
+          <div class="op">
+            <button class="foto" id="foto1" type="button" aria-label="Escolher imagem da direita"><span class="quadro"><img id="img1" alt=""></span>
+              <span class="pos" id="pos1" aria-hidden="true">Imagem da direita</span>
+              <span class="cat" id="cat1" aria-hidden="true" hidden></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+<style>
+.fim{display:grid;gap:18px;justify-items:start;padding:clamp(8px,2vw,24px) 0}
+.fim[hidden]{display:none}
+.fim h2{font-size:clamp(28px,4vw,40px);font-weight:700}
+.conversa{width:100%;max-width:640px;padding:18px 20px;border:1.5px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--azul) 12%,var(--panel))}
+.conversa h3{font-size:15px;font-weight:600;font-family:"Bai Jamjuree",system-ui,sans-serif;color:var(--azul-t);margin-bottom:6px}
+.conversa p{margin:0;font-size:clamp(18px,2.2vw,22px);font-weight:500;line-height:1.4}
+</style>
+      <div class="fim" id="fim" hidden>
+        <h2 id="fimTitulo" tabindex="-1">Você comparou os 15 pares</h2>
+        <div class="conversa">
+          <h3>Para conversar</h3>
+          <p>Qual par te deixou mais em dúvida? O que você precisaria verificar para ter mais certeza?</p>
+        </div>
+        <button class="btn" id="reiniciar" type="button">Jogar novamente</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.creditos{max-width:720px;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,36px);box-shadow:8px 8px 0 var(--azul)}
+.creditos h2{font-size:clamp(28px,4vw,40px);font-weight:700;margin-bottom:16px}
+.creditos p{margin:0 0 14px;max-width:66ch}
+.creditos a{color:var(--rosa-t);font-weight:600;text-underline-offset:3px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid var(--rosa);border-radius:999px;text-decoration:none;font-weight:600;font-size:15px}
+.links a:hover{background:color-mix(in srgb,var(--rosa) 14%,transparent)}
+</style>
+<section id="painel-creditos" role="tabpanel" aria-labelledby="tab-creditos" hidden>
+  <div class="creditos">
+    <h2>Créditos</h2>
+    <p>Esta atividade é uma adaptação pedagógica em português do projeto <a href="https://www.whichfaceisreal.com/" target="_blank" rel="noopener">Which Face Is Real?</a>, criado por Jevin West e Carl Bergstrom, da Universidade de Washington, como parte do projeto Calling Bullshit.</p>
+    <p>A proposta original de comparar fotografias de pessoas reais com retratos gerados por inteligência artificial é dos autores do projeto. As imagens desta atividade foram selecionadas a partir do site original. A adaptação reúne os pares, as instruções e as dicas em uma versão voltada a estudantes do 9º ano.</p>
+    <div class="links">
+      <a href="https://www.whichfaceisreal.com/" target="_blank" rel="noopener">Projeto original</a>
+      <a href="https://www.whichfaceisreal.com/about.html" target="_blank" rel="noopener">Página sobre o projeto</a>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<script>
+{
+/* ================================================================
+   CONFIGURAÇÃO DAS IMAGENS — único ponto para trocar arquivos.
+   Nome do arquivo = categoria + número do par.
+   "real" = fotografia de pessoa real · "fake" = retrato gerado por IA
+   (real1 forma par com fake1, real2 com fake2, e assim por diante).
+   ================================================================ */
+const PASTA_IMAGENS = 'img/';
+const ARQUIVOS = [
+  'real1.jpeg','fake1.jpeg','real2.jpeg','fake2.jpeg','real3.jpeg','fake3.jpeg',
+  'real4.jpeg','fake4.jpeg','real5.jpeg','fake5.jpeg','real6.jpeg','fake6.jpeg',
+  'real7.jpeg','fake7.jpeg','real8.jpeg','fake8.jpeg','real9.jpeg','fake9.jpeg',
+  'real10.jpeg','fake10.jpeg','real11.jpeg','fake11.jpeg','real12.jpeg','fake12.jpeg',
+  'real13.jpeg','fake13.jpeg','real14.jpeg','fake14.jpeg','real15.jpeg','fake15.jpeg'
+];
+const TOTAL_ESPERADO = 15;
+const PADRAO = /^(real|fake)[_-]?0*(\d+)\.(jpe?g|png|webp|gif)$/i;
+
+const TEXTO = {
+  real: {etiqueta: 'Fotografia de pessoa real', escolha: 'Você escolheu a fotografia de uma pessoa real.', sr: 'fotografia de uma pessoa real'},
+  fake: {etiqueta: 'Retrato gerado por IA', escolha: 'Você escolheu o retrato gerado por IA.', sr: 'retrato gerado por IA'}
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Montagem e verificação dos pares ---------- */
+const problemas = [];
+const mapa = new Map();
+const vistos = new Set();
+for (const nome of ARQUIVOS) {
+  if (vistos.has(nome.toLowerCase())) { problemas.push(`arquivo repetido na lista: <code>${esc(nome)}</code>`); continue; }
+  vistos.add(nome.toLowerCase());
+  const m = nome.match(PADRAO);
+  if (!m) { problemas.push(`nome fora do padrão (use real1 / fake1): <code>${esc(nome)}</code>`); continue; }
+  const cat = m[1].toLowerCase(), n = parseInt(m[2], 10);
+  const par = mapa.get(n) || {id: n};
+  if (par[cat]) { problemas.push(`par ${n} tem duas imagens "${cat}": <code>${esc(par[cat])}</code> e <code>${esc(nome)}</code>`); continue; }
+  par[cat] = nome; mapa.set(n, par);
+}
+const PARES = [];
+for (const par of [...mapa.values()].sort((a, b) => a.id - b.id)) {
+  if (!par.real) problemas.push(`<code>${esc(par.fake)}</code> está sem par (falta real${par.id})`);
+  else if (!par.fake) problemas.push(`<code>${esc(par.real)}</code> está sem par (falta fake${par.id})`);
+  else PARES.push(par);
+}
+if (PARES.length !== TOTAL_ESPERADO) problemas.push(`foram encontrados ${PARES.length} pares completos; o esperado é ${TOTAL_ESPERADO}`);
+
+function mostrarProblemas() {
+  const a = $('aviso');
+  if (!problemas.length) { a.hidden = true; return; }
+  a.innerHTML = '<strong>Verifique as imagens:</strong> ' + problemas.map(p => p).join('; ') + '.';
+  a.hidden = false;
+}
+const falhas = new Set();
+function falhaImagem(nome) {
+  if (falhas.has(nome)) return;
+  falhas.add(nome);
+  problemas.push(`não foi possível carregar <code>${esc(nome)}</code>`);
+  mostrarProblemas();
+}
+mostrarProblemas();
+
+/* ---------- Estado ---------- */
+const N = PARES.length;
+let ordem = [], idx = 0, lados = ['real', 'fake'], escolha = null, ultimoPar = null;
+
+function embaralhar(arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+function novoCiclo() {
+  ordem = embaralhar(PARES.map((_, i) => i));
+  if (ultimoPar !== null && ordem.length > 1 && ordem[0] === ultimoPar) {
+    const k = 1 + Math.floor(Math.random() * (ordem.length - 1));
+    [ordem[0], ordem[k]] = [ordem[k], ordem[0]];
+  }
+  idx = 0;
+}
+
+/* ---------- Posições (esquerda/direita ou cima/baixo) ---------- */
+const estreito = window.matchMedia('(max-width: 299px)');
+function nomesPos() { return estreito.matches ? ['de cima', 'de baixo'] : ['da esquerda', 'da direita']; }
+function aplicarLayout() {
+  const [a, b] = nomesPos();
+  $('par').classList.toggle('empilhado', estreito.matches);
+  $('pos0').textContent = 'Imagem ' + a; $('pos1').textContent = 'Imagem ' + b;
+  $('foto0').setAttribute('aria-label', escolha === null ? 'Escolher imagem ' + a : 'Imagem ' + a);
+  $('foto1').setAttribute('aria-label', escolha === null ? 'Escolher imagem ' + b : 'Imagem ' + b);
+  if (escolha !== null) $('msgExtra').textContent = resumoSR();
+}
+estreito.addEventListener ? estreito.addEventListener('change', aplicarLayout) : estreito.addListener(aplicarLayout);
+
+/* ---------- Rodada ---------- */
+function preCarregar(i) {
+  const p = PARES[ordem[i]]; if (!p) return;
+  for (const nome of [p.real, p.fake]) { const im = new Image(); im.src = PASTA_IMAGENS + nome; }
+}
+function mostrarRodada() {
+  const par = PARES[ordem[idx]];
+  lados = Math.random() < 0.5 ? ['real', 'fake'] : ['fake', 'real'];
+  escolha = null;
+  for (let i = 0; i < 2; i++) {
+    const img = $('img' + i), nome = par[lados[i]];
+    img.onerror = () => falhaImagem(nome);
+    img.src = PASTA_IMAGENS + nome;
+    const b = $('foto' + i);
+    b.removeAttribute('aria-disabled');
+    b.classList.remove('escolhida', 'outra');
+    b.querySelector('.sticker')?.remove();
+    $('cat' + i).hidden = true;
+  }
+  $('rodada').textContent = `Rodada ${idx + 1} de ${N}`;
+  $('progBar').style.width = (idx / N * 100) + '%';
+  $('msg').textContent = ''; $('msgExtra').textContent = '';
+  $('proximo').hidden = true;
+  $('jogo').hidden = false; $('fim').hidden = true;
+  aplicarLayout();
+  preCarregar(idx + 1);
+}
+const icone = {
+  real: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 6l1.5-2h5L16 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  fake: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
+};
+function resumoSR() {
+  const [a, b] = nomesPos();
+  return ` Imagem ${a}: ${TEXTO[lados[0]].sr}. Imagem ${b}: ${TEXTO[lados[1]].sr}.`;
+}
+function escolher(i) {
+  if (escolha !== null || $('jogo').hidden) return;
+  escolha = i;
+  for (let k = 0; k < 2; k++) {
+    const b = $('foto' + k), c = $('cat' + k), cat = lados[k];
+    b.setAttribute('aria-disabled', 'true');
+    c.className = 'cat ' + (cat === 'real' ? 'real' : 'ia');
+    c.innerHTML = icone[cat] + '<span>' + TEXTO[cat].etiqueta + '</span>';
+    c.hidden = false;
+    if (k === i) {
+      b.classList.add('escolhida');
+      const s = document.createElement('span');
+      s.className = 'sticker'; s.setAttribute('aria-hidden', 'true');
+      s.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Sua escolha';
+      b.querySelector('.quadro').appendChild(s);
+    } else b.classList.add('outra');
+  }
+  aplicarLayout();
+  $('msg').textContent = TEXTO[lados[i]].escolha;
+  $('msgExtra').textContent = resumoSR();
+  $('progBar').style.width = ((idx + 1) / N * 100) + '%';
+  const prox = $('proximo');
+  prox.firstChild.textContent = idx + 1 < N ? 'Próximo par ' : 'Concluir ';
+  prox.hidden = false;
+  setTimeout(() => prox.focus({preventScroll: true}), 30);
+}
+function avancar() {
+  if (escolha === null) return;
+  ultimoPar = ordem[idx];
+  idx++;
+  if (idx < N) { mostrarRodada(); $('foto0').focus({preventScroll: true}); }
+  else mostrarFim();
+}
+function mostrarFim() {
+  $('jogo').hidden = true; $('fim').hidden = false; $('proximo').hidden = true;
+  $('fimTitulo').textContent = `Você comparou os ${N} pares`;
+  $('rodada').textContent = `${N} de ${N} pares`;
+  $('progBar').style.width = '100%';
+  $('fimTitulo').focus();
+}
+
+$('foto0').addEventListener('click', () => escolher(0));
+$('foto1').addEventListener('click', () => escolher(1));
+$('proximo').addEventListener('click', avancar);
+$('reiniciar').addEventListener('click', () => { novoCiclo(); mostrarRodada(); $('foto0').focus(); });
+
+/* ---------- Dicas ---------- */
+const btnD = $('btnDicas'), balao = $('balaoDicas');
+function abrirDicas() { balao.hidden = false; btnD.setAttribute('aria-expanded', 'true'); $('fecharDicas').focus(); }
+function fecharDicas(devolverFoco) { if (balao.hidden) return; balao.hidden = true; btnD.setAttribute('aria-expanded', 'false'); if (devolverFoco) btnD.focus(); }
+btnD.addEventListener('click', () => balao.hidden ? abrirDicas() : fecharDicas(true));
+$('fecharDicas').addEventListener('click', () => fecharDicas(true));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !balao.hidden) { e.preventDefault(); fecharDicas(true); } });
+document.addEventListener('click', e => { if (!balao.hidden && !balao.contains(e.target) && !btnD.contains(e.target)) fecharDicas(false); });
+
+/* ---------- Abas ---------- */
+const abas = [$('tab-atividade'), $('tab-creditos')];
+function ativarAba(t, foco) {
+  for (const a of abas) {
+    const on = a === t;
+    a.setAttribute('aria-selected', on); a.tabIndex = on ? 0 : -1;
+    $(a.getAttribute('aria-controls')).hidden = !on;
+  }
+  fecharDicas(false);
+  if (foco) t.focus();
+}
+abas.forEach((a, i) => {
+  a.addEventListener('click', () => ativarAba(a));
+  a.addEventListener('keydown', e => {
+    let j = null;
+    if (e.key === 'ArrowRight') j = (i + 1) % abas.length;
+    else if (e.key === 'ArrowLeft') j = (i - 1 + abas.length) % abas.length;
+    else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = abas.length - 1;
+    if (j !== null) { e.preventDefault(); ativarAba(abas[j], true); }
+  });
+});
+
+/* ---------- Início ---------- */
+if (N > 0) { novoCiclo(); mostrarRodada(); }
+else { $('jogo').hidden = true; $('rodada').textContent = 'Sem pares disponíveis'; }
+
+/* Gancho de verificação (usado apenas em testes) */
+window.__qr = {PARES, get ordem() { return ordem; }, get idx() { return idx; }, get lados() { return lados; }, escolher, avancar};
+}
+</script>
+</body>
+</html>
